@@ -1,5 +1,6 @@
 import mineflayer from "mineflayer";
 import nbt from "prismarine-nbt";
+import { encodeAuthMeCustomClickAction } from "./authme-dialog.js";
 import minecraftData from "minecraft-data";
 import { resolveSrv } from "node:dns/promises";
 import { collectDiagnostics, formatDiagnostics } from "./diagnostics.js";
@@ -41,14 +42,6 @@ function containsExactString(value, target) {
     return Object.values(value).some(entry => containsExactString(entry, target));
   }
   return false;
-}
-
-function makeAuthMeDialogPayload(fields) {
-  const values = {};
-  for (const [key, value] of Object.entries(fields)) {
-    values[key] = nbt.string(String(value));
-  }
-  return nbt.writeUncompressed(nbt.comp(values), "big");
 }
 
 
@@ -153,10 +146,10 @@ bot._client.on("show_dialog", packet => {
     : "AuthMe returning-player login dialog detected; submitting the password for bob.");
 
   try {
-    bot._client.write("custom_click_action", {
-      id: action,
-      nbt: makeAuthMeDialogPayload(fields)
-    });
+    // 1.21.11 requires a VarInt length prefix before anonymous NBT.
+    // minecraft-data currently models this field incorrectly as optional NBT,
+    // so send the correctly encoded packet payload directly.
+    bot._client.writeRaw(encodeAuthMeCustomClickAction(action, fields));
   } catch (error) {
     console.error("Could not submit AuthMe dialog:", error.message);
   }
