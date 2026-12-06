@@ -2,8 +2,6 @@ name: Run Nebula AI Agent
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
