@@ -134,7 +134,7 @@ bot.once("spawn", async () => {
 
   try {
     const analysis = await analyzeDiagnostics(data);
-    const chunks = analysis.match(/[\\s\\S]{1,180}/g) || [analysis];
+    const chunks = Array.from({ length: Math.ceil(analysis.length / 180) }, (_, index) => analysis.slice(index * 180, (index + 1) * 180)) || [analysis];
     for (const chunk of chunks.slice(0, 4)) bot.chat(chunk.trim());
   } catch (error) {
     console.error("AI analysis failed:", error.message);
