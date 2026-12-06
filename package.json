@@ -9,10 +9,11 @@
     "check": "node --check src/index.js && node --check src/ai.js && node --check src/diagnostics.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "groq-sdk": "^0.15.0",
-    "mineflayer": "^4.37.1"
+    "mineflayer": "^4.39.0",
+    "prismarine-nbt": "^2.10.0"
   }
 }
