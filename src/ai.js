@@ -36,24 +36,45 @@ async function getFreeModelFallbacks(apiKey) {
 }
 
 export async function analyzeDiagnostics(data) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) { console.warn("OPENROUTER_API_KEY is not configured; using local diagnostics summary."); return localFallback(data, "OPENROUTER_API_KEY is not configured"); }
-  const attempted = new Set();
-  const errors = [];
+  // Keep giveaway/shared keys in GitHub Actions Secrets, never in source code.
+  const apiKeys = [...new Set([process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_API_KEY_2].filter(Boolean))];
+  if (!apiKeys.length) {
+    console.warn("No OpenRouter keys configured; using local diagnostics summary.");
+    return localFallback(data, "OpenRouter keys are not configured");
+  }
+
   const primary = process.env.OPENROUTER_MODEL || "openrouter/free";
-  attempted.add(primary);
-  try { return await requestModel(apiKey, primary, data); }
-  catch (error) { errors.push(`${primary}: ${error.message}`); console.warn("Primary OpenRouter free route failed; trying another free model."); }
-  try {
-    const fallbacks = await getFreeModelFallbacks(apiKey);
-    for (const model of fallbacks) {
-      if (attempted.has(model)) continue;
-      attempted.add(model);
-      try { console.log(`Trying OpenRouter free fallback: ${model}`); return await requestModel(apiKey, model, data); }
-      catch (error) { errors.push(`${model}: ${error.message}`); console.warn(`OpenRouter fallback failed: ${model}`); }
+  const errors = [];
+  for (let keyIndex = 0; keyIndex < apiKeys.length; keyIndex++) {
+    const apiKey = apiKeys[keyIndex];
+    const attempted = new Set([primary]);
+    try {
+      console.log(`Trying OpenRouter key slot ${keyIndex + 1} with the free router.`);
+      return await requestModel(apiKey, primary, data);
+    } catch (error) {
+      errors.push(`key slot ${keyIndex + 1}, ${primary}: ${error.message}`);
+      console.warn(`OpenRouter key slot ${keyIndex + 1} primary route failed; trying free-model fallbacks.`);
     }
-  } catch (error) { errors.push(`free model discovery: ${error.message}`); }
+
+    try {
+      const fallbacks = await getFreeModelFallbacks(apiKey);
+      for (const model of fallbacks) {
+        if (attempted.has(model)) continue;
+        attempted.add(model);
+        try {
+          console.log(`Trying free fallback ${model} with key slot ${keyIndex + 1}.`);
+          return await requestModel(apiKey, model, data);
+        } catch (error) {
+          errors.push(`key slot ${keyIndex + 1}, ${model}: ${error.message}`);
+          console.warn(`OpenRouter free fallback failed: ${model}`);
+        }
+      }
+    } catch (error) {
+      errors.push(`key slot ${keyIndex + 1}, free-model discovery: ${error.message}`);
+    }
+  }
+
   const reason = errors.join(" | ").slice(0, 350);
-  console.error("All OpenRouter free model attempts failed; using local diagnostics.", reason);
+  console.error("All OpenRouter keys/free-model attempts failed; using local diagnostics.", reason);
   return localFallback(data, reason);
 }
