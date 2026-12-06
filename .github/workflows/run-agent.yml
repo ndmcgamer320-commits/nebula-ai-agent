@@ -22,6 +22,7 @@ jobs:
       MC_AUTH: offline
       OWNER_USERNAME: ${{ vars.OWNER_USERNAME }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_API_KEY_2: ${{ secrets.OPENROUTER_API_KEY_2 }}
       AUTHME_PASSWORD: ${{ secrets.AUTHME_PASSWORD }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       READ_ONLY: 'true'
