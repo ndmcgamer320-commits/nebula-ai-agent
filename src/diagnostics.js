@@ -28,14 +28,6 @@ export function collectDiagnostics(bot, startedAt) {
 
 export function formatDiagnostics(d) {
   const ping = d.botLatencyMs === null ? "unavailable" : `${d.botLatencyMs} ms (bot-side only)`;
-  const pos = d.position ? ` ${d.position.x}, ${d.position.y}, ${d.position.z}` : " unavailable";
-  return [
-    "Nebula read-only check:",
-    `Bot ping: ${ping}`,
-    `Visible players: ${d.onlinePlayerCountVisibleToBot} (${d.visiblePlayers.join(", ") || "none"})`,
-    `Dimension: ${d.dimension}`,
-    `Position:${pos}`,
-    "TPS/MSPT and host CPU/RAM are not available from in-game access.",
-    "This bot ping does not measure the Sri Lankan player's route."
-  ].join("\n");
+  const pos = d.position ? `${d.position.x},${d.position.y},${d.position.z}` : "unavailable";
+  return `Nebula read-only check | Bot ping: ${ping} | Visible players: ${d.onlinePlayerCountVisibleToBot} | Dimension: ${d.dimension} | Position: ${pos} | TPS/MSPT and host CPU/RAM are not available from in-game access | This does not measure the Sri Lankan player's route.`;
 }
