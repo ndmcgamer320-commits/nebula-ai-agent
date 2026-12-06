@@ -1,5 +1,6 @@
 import mineflayer from "mineflayer";
 import nbt from "prismarine-nbt";
+import minecraftData from "minecraft-data";
 import { resolveSrv } from "node:dns/promises";
 import { collectDiagnostics, formatDiagnostics } from "./diagnostics.js";
 import { analyzeDiagnostics } from "./ai.js";
@@ -10,6 +11,26 @@ const username = process.env.MC_USERNAME || "bob";
 // AuthMe 6.0.1 pre-join dialog password for the dedicated diagnostic account.
 // Supply AUTHME_PASSWORD as a GitHub Actions secret; never print it.
 const authMePassword = process.env.AUTHME_PASSWORD;
+
+// PrismarineJS currently models custom_click_action NBT as an optional NBT
+// field, but Minecraft 1.21.8+ sends a VarInt-length-prefixed unnamed NBT
+// buffer. Patch the protocol schema before Mineflayer creates its serializer.
+function patchCustomClickActionProtocol(version) {
+  const data = minecraftData(version);
+  const types = data?.protocol?.types;
+  if (!types?.packet_common_custom_click_action) {
+    throw new Error(`Cannot patch custom_click_action protocol for Minecraft ${version}.`);
+  }
+  types.packet_common_custom_click_action = [
+    "container",
+    [
+      { name: "id", type: "string" },
+      { name: "nbt", type: ["buffer", { countType: "varint" }] }
+    ]
+  ];
+  console.log(`Applied 1.21.8+ custom_click_action NBT framing fix for ${version}.`);
+}
+
 const AUTHME_REGISTER_ACTION = "authme:prejoin-register/submit";
 const AUTHME_LOGIN_ACTION = "authme:prejoin-login/submit";
 
@@ -27,7 +48,7 @@ function makeAuthMeDialogPayload(fields) {
   for (const [key, value] of Object.entries(fields)) {
     values[key] = nbt.string(String(value));
   }
-  return nbt.comp(values);
+  return nbt.writeUncompressed(nbt.comp(values), "big");
 }
 
 
@@ -68,6 +89,8 @@ async function resolveMinecraftEndpoint() {
   }
   return { host, port: 25565, source: "default Java port" };
 }
+
+patchCustomClickActionProtocol(process.env.MC_VERSION || "1.21.11");
 
 const endpoint = await resolveMinecraftEndpoint();
 console.log(`Connecting to ${endpoint.host}:${endpoint.port} (${endpoint.source}) as ${username}`);
