@@ -1,0 +1,39 @@
+name: Run Nebula AI Agent
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nebula-ai-agent
+  cancel-in-progress: false
+
+jobs:
+  diagnostic-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      MC_HOST: ${{ vars.MC_HOST || 'stalion-tend.tun.ply.gg' }}
+      MC_PORT: ${{ vars.MC_PORT }}
+      MC_VERSION: ${{ vars.MC_VERSION || '1.21.11' }}
+      MC_USERNAME: ${{ vars.MC_USERNAME || 'bob' }}
+      MC_AUTH: offline
+      OWNER_USERNAME: ${{ vars.OWNER_USERNAME }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+      READ_ONLY: 'true'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Start read-only Minecraft diagnostic bot
+        run: npm start
