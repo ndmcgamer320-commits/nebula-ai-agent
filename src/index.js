@@ -98,7 +98,21 @@ bot._client.on("show_dialog", packet => {
       ? AUTHME_LOGIN_ACTION
       : null;
 
-  if (!action) return;
+  if (!action) {
+    // AuthMe dialogs arrive during Minecraft's configuration phase, before spawn.
+    // Log only the dialog's available action identifiers so protocol mismatches
+    // can be diagnosed without exposing any submitted password.
+    const strings = [];
+    const collectStrings = value => {
+      if (typeof value === "string") strings.push(value);
+      else if (Array.isArray(value)) value.forEach(collectStrings);
+      else if (value && typeof value === "object") Object.values(value).forEach(collectStrings);
+    };
+    collectStrings(dialog);
+    const actionIds = [...new Set(strings.filter(value => value.includes(":")))];
+    console.log("Pre-join dialog received; no recognized AuthMe action. Dialog action IDs:", actionIds.slice(0, 12));
+    return;
+  }
 
   const attempts = (authMeDialogAttempts.get(action) ?? 0) + 1;
   authMeDialogAttempts.set(action, attempts);
