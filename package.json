@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "check": "node --check src/index.js && node --check src/ai.js && node --check src/diagnostics.js"
+    "check": "node --check src/index.js && node --check src/ai.js && node --check src/diagnostics.js && node --check src/authme-dialog.js && node test/authme-dialog.test.js"
   },
   "engines": {
     "node": ">=22"
