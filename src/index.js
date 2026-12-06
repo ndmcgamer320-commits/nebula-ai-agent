@@ -1,10 +1,34 @@
 import mineflayer from "mineflayer";
+import nbt from "prismarine-nbt";
 import { resolveSrv } from "node:dns/promises";
 import { collectDiagnostics, formatDiagnostics } from "./diagnostics.js";
 import { analyzeDiagnostics } from "./ai.js";
 
 const host = process.env.MC_HOST;
 const username = process.env.MC_USERNAME || "bob";
+
+// AuthMe 6.0.1 pre-join dialog password for the dedicated diagnostic account.
+// Supply AUTHME_PASSWORD as a GitHub Actions secret; never print it.
+const authMePassword = process.env.AUTHME_PASSWORD;
+const AUTHME_REGISTER_ACTION = "authme:prejoin-register/submit";
+const AUTHME_LOGIN_ACTION = "authme:prejoin-login/submit";
+
+function containsExactString(value, target) {
+  if (value === target) return true;
+  if (Array.isArray(value)) return value.some(entry => containsExactString(entry, target));
+  if (value && typeof value === "object") {
+    return Object.values(value).some(entry => containsExactString(entry, target));
+  }
+  return false;
+}
+
+function makeAuthMeDialogPayload(fields) {
+  const values = {};
+  for (const [key, value] of Object.entries(fields)) {
+    values[key] = nbt.string(String(value));
+  }
+  return nbt.comp(values);
+}
 
 
 if (!host) {
@@ -13,6 +37,11 @@ if (!host) {
 }
 if (process.env.READ_ONLY !== "true") {
   console.error("This build only supports READ_ONLY=true.");
+  process.exit(1);
+}
+
+if (!authMePassword) {
+  console.error("Missing required environment variable: AUTHME_PASSWORD (GitHub Actions secret).");
   process.exit(1);
 }
 
@@ -53,6 +82,48 @@ const bot = mineflayer.createBot({
   hideErrors: false
 });
 
+
+
+/*
+ * AuthMe 6.0.1 sends native authentication dialogs before the player
+ * enters the world. Respond only to its explicit pre-join login/register
+ * actions; do not click unrelated dialogs or inventory menus.
+ */
+const authMeDialogAttempts = new Map();
+bot._client.on("show_dialog", packet => {
+  const dialog = packet?.dialog ?? packet;
+  const action = containsExactString(dialog, AUTHME_REGISTER_ACTION)
+    ? AUTHME_REGISTER_ACTION
+    : containsExactString(dialog, AUTHME_LOGIN_ACTION)
+      ? AUTHME_LOGIN_ACTION
+      : null;
+
+  if (!action) return;
+
+  const attempts = (authMeDialogAttempts.get(action) ?? 0) + 1;
+  authMeDialogAttempts.set(action, attempts);
+  if (attempts > 2) {
+    console.error(`AuthMe ${action.includes("register") ? "registration" : "login"} dialog repeated; automatic submission stopped.`);
+    return;
+  }
+
+  const fields = action === AUTHME_REGISTER_ACTION
+    ? { password: authMePassword, confirm: authMePassword }
+    : { password: authMePassword };
+
+  console.log(action === AUTHME_REGISTER_ACTION
+    ? "AuthMe first-join registration dialog detected; submitting both fields for bob."
+    : "AuthMe returning-player login dialog detected; submitting the password for bob.");
+
+  try {
+    bot._client.write("custom_click_action", {
+      id: action,
+      nbt: makeAuthMeDialogPayload(fields)
+    });
+  } catch (error) {
+    console.error("Could not submit AuthMe dialog:", error.message);
+  }
+});
 
 bot.once("spawn", async () => {
   console.log("Connected to Minecraft. Read-only mode is active.");
