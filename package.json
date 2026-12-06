@@ -12,7 +12,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "groq-sdk": "^0..0",
+    "groq-sdk": "^0.15.0",
     "mineflayer": "^4.37.1"
   }
 }
