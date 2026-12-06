@@ -6,6 +6,11 @@ import { analyzeDiagnostics } from "./ai.js";
 const host = process.env.MC_HOST;
 const username = process.env.MC_USERNAME || "bob";
 
+// Demo-server authentication. Kept in code as requested; do not reuse this password elsewhere.
+const authPassword = "dinethhh";
+let registrationAttempted = false;
+let loginAttempted = false;
+
 if (!host) {
   console.error("Missing required environment variable: MC_HOST");
   process.exit(1);
@@ -50,6 +55,24 @@ const bot = mineflayer.createBot({
   auth: process.env.MC_AUTH || "offline",
   version: process.env.MC_VERSION || "1.21.11",
   hideErrors: false
+});
+
+
+// Handle common AuthMe-style text prompts. This sends only the server's
+// standard /register and /login commands; it cannot click custom GUI fields.
+bot.on("messagestr", message => {
+  const prompt = String(message).toLowerCase();
+  if (!registrationAttempted && /\\b(register|registration)\\b/.test(prompt) && /password|\\/register/.test(prompt)) {
+    registrationAttempted = true;
+    console.log("Registration prompt detected; sending the configured registration command.");
+    bot.chat(`/register ${authPassword} ${authPassword}`);
+    return;
+  }
+  if (!loginAttempted && /\\b(login|log in|authenticate)\\b/.test(prompt) && /password|\\/login/.test(prompt)) {
+    loginAttempted = true;
+    console.log("Login prompt detected; sending the configured login command.");
+    bot.chat(`/login ${authPassword}`);
+  }
 });
 
 bot.once("spawn", async () => {
