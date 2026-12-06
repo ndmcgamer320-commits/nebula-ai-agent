@@ -169,7 +169,13 @@ bot.on("chat", (chatUsername, message) => {
   }
 });
 
-bot.on("kicked", reason => console.error("Bot was kicked:", reason));
+bot.on("kicked", reason => {
+  let detail = reason;
+  try {
+    if (reason && typeof reason === "object" && reason.type) detail = nbt.simplify(reason);
+  } catch {}
+  console.error("Bot was kicked; decoded server reason:", JSON.stringify(detail, null, 2));
+});
 bot.on("error", error => console.error("Minecraft bot error:", error.message));
 bot.on("end", reason => {
   console.error("Minecraft connection ended:", reason || "unknown reason");
