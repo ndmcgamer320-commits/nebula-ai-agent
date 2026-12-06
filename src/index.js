@@ -126,15 +126,15 @@ bot._client.on("show_dialog", packet => {
 });
 
 bot.once("spawn", async () => {
-  console.log("Connected to Minecraft. Read-only mode is active.");
-  bot.chat("Nebula diagnostics bot online. Read-only mode: no changes will be made.");
+  console.log("Connected to Minecraft. Read-only diagnostics are active; only this bot account authenticated through AuthMe.");
+  bot.chat("Nebula diagnostics bot online. Read-only checks are active; only this bot account used AuthMe registration/login.");
   const data = collectDiagnostics(bot, startedAt);
   console.log(JSON.stringify(data, null, 2));
   bot.chat("Running a read-only connection and player check. I will report findings shortly.");
 
   try {
     const analysis = await analyzeDiagnostics(data);
-    const chunks = analysis.match(/.{1,180}(?:\\s|$)/g) || [analysis];
+    const chunks = analysis.match(/[\\s\\S]{1,180}/g) || [analysis];
     for (const chunk of chunks.slice(0, 4)) bot.chat(chunk.trim());
   } catch (error) {
     console.error("AI analysis failed:", error.message);
