@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
-      MC_HOST: ${{ vars.MC_HOST || 'stalion-tend.tun.ply.gg' }}
+      MC_HOST: ${{ vars.MC_HOST || 'stallion-tend.tun.ply.gg' }}
       MC_PORT: ${{ vars.MC_PORT }}
       MC_VERSION: ${{ vars.MC_VERSION || '1.21.11' }}
       MC_USERNAME: ${{ vars.MC_USERNAME || 'bob' }}
