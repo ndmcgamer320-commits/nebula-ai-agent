@@ -155,20 +155,37 @@ bot._client.on("show_dialog", packet => {
   }
 });
 
+bot.on("login", () => {
+  console.log("Minecraft login accepted; waiting for the authenticated player to spawn.");
+});
+
 bot.once("spawn", async () => {
-  console.log("Connected to Minecraft. Read-only diagnostics are active; only this bot account authenticated through AuthMe.");
-  bot.chat("Nebula diagnostics bot online. Read-only checks are active; only this bot account used AuthMe registration/login.");
-  const data = collectDiagnostics(bot, startedAt);
-  console.log(JSON.stringify(data, null, 2));
-  bot.chat("Running a read-only connection and player check. I will report findings shortly.");
+  console.log("SPAWN EVENT CONFIRMED. Read-only diagnostics are starting.");
+  bot.chat("Nebula diagnostics: connected as bob. Starting read-only checks.");
+
+  let data;
+  try {
+    data = collectDiagnostics(bot, startedAt);
+    console.log("READ-ONLY DIAGNOSTICS:", JSON.stringify(data, null, 2));
+    // Send the factual report immediately; Groq is supplemental and must not
+    // be required for the owner to see the connection/player results.
+    const report = formatDiagnostics(data);
+    for (let offset = 0; offset < report.length; offset += 180) {
+      bot.chat(report.slice(offset, offset + 180));
+    }
+  } catch (error) {
+    console.error("Basic diagnostics failed:", error.stack || error.message);
+    bot.chat("Nebula diagnostics error: basic checks failed. See the GitHub Actions log.");
+    return;
+  }
 
   try {
     const analysis = await analyzeDiagnostics(data);
-    const chunks = Array.from({ length: Math.ceil(analysis.length / 180) }, (_, index) => analysis.slice(index * 180, (index + 1) * 180)) || [analysis];
+    const chunks = Array.from({ length: Math.ceil(analysis.length / 180) }, (_, index) => analysis.slice(index * 180, (index + 1) * 180));
     for (const chunk of chunks.slice(0, 4)) bot.chat(chunk.trim());
   } catch (error) {
     console.error("AI analysis failed:", error.message);
-    bot.chat("AI analysis failed. Basic read-only diagnostics are in the runtime log.");
+    bot.chat("AI summary unavailable. Basic connection and player results were reported above.");
   }
 });
 
