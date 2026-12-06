@@ -160,7 +160,11 @@ bot.on("login", () => {
 });
 
 bot.once("spawn", async () => {
-  console.log("SPAWN EVENT CONFIRMED. Read-only diagnostics are starting.");
+  // This account is a stationary diagnostic observer. Disable client-side physics
+  // so it does not generate unnecessary movement updates while standing still.
+  bot.clearControlStates();
+  bot.physicsEnabled = false;
+  console.log("SPAWN EVENT CONFIRMED. Stationary observer mode enabled; read-only diagnostics are starting.");
   bot.chat("Nebula diagnostics: connected as bob. Starting read-only checks.");
 
   let data;
