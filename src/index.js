@@ -62,13 +62,13 @@ const bot = mineflayer.createBot({
 // standard /register and /login commands; it cannot click custom GUI fields.
 bot.on("messagestr", message => {
   const prompt = String(message).toLowerCase();
-  if (!registrationAttempted && /\\b(register|registration)\\b/.test(prompt) && /password|\\/register/.test(prompt)) {
+  if (!registrationAttempted && /(register|registration)/.test(prompt) && /password|register/.test(prompt)) {
     registrationAttempted = true;
     console.log("Registration prompt detected; sending the configured registration command.");
     bot.chat(`/register ${authPassword} ${authPassword}`);
     return;
   }
-  if (!loginAttempted && /\\b(login|log in|authenticate)\\b/.test(prompt) && /password|\\/login/.test(prompt)) {
+  if (!loginAttempted && /(login|log in|authenticate)/.test(prompt) && /password|login/.test(prompt)) {
     loginAttempted = true;
     console.log("Login prompt detected; sending the configured login command.");
     bot.chat(`/login ${authPassword}`);
