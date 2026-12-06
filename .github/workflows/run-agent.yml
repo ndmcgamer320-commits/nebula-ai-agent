@@ -21,9 +21,9 @@ jobs:
       MC_USERNAME: ${{ vars.MC_USERNAME || 'bob' }}
       MC_AUTH: offline
       OWNER_USERNAME: ${{ vars.OWNER_USERNAME }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       AUTHME_PASSWORD: ${{ secrets.AUTHME_PASSWORD }}
-      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+      OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'openrouter/free' }}
       READ_ONLY: 'true'
     steps:
       - name: Check out repository
